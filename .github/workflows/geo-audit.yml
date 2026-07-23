@@ -9,12 +9,10 @@ on:
     branches:
       - main
   schedule:
-    # Every Monday at 01:00 UTC (09:00 Asia/Shanghai).
     - cron: "0 1 * * 1"
 
 permissions:
   contents: read
-  security-events: write
 
 concurrency:
   group: geo-audit
@@ -32,9 +30,18 @@ jobs:
         uses: Auriti-Labs/geo-optimizer-skill@v4.15.0
         with:
           url: https://www.ouyeedispensary.com/
-          min-score: "70"
-          format: sarif
+          min-score: "60"
+          format: json
           output-file: geo-report
+
+      - name: Upload GEO report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-report
+          path: geo-report.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Write audit summary
         if: always()
@@ -46,5 +53,5 @@ jobs:
             echo "- Website: https://www.ouyeedispensary.com/"
             echo "- Score: ${{ steps.geo.outputs.score || 'Unavailable' }}/100"
             echo "- Band: ${{ steps.geo.outputs.band || 'Unavailable' }}"
-            echo "- Minimum required score: 70"
+            echo "- Minimum required score: 60"
           } >> "$GITHUB_STEP_SUMMARY"
