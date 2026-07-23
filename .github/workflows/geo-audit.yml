@@ -1,0 +1,50 @@
+name: GEO Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    # Every Monday at 01:00 UTC (09:00 Asia/Shanghai).
+    - cron: "0 1 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: geo-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit ouyeedispensary.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Run GEO Optimizer Audit
+        id: geo
+        uses: Auriti-Labs/geo-optimizer-skill@v4.15.0
+        with:
+          url: https://www.ouyeedispensary.com/
+          min-score: "70"
+          format: sarif
+          output-file: geo-report
+
+      - name: Write audit summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## GEO audit"
+            echo ""
+            echo "- Website: https://www.ouyeedispensary.com/"
+            echo "- Score: ${{ steps.geo.outputs.score || 'Unavailable' }}/100"
+            echo "- Band: ${{ steps.geo.outputs.band || 'Unavailable' }}"
+            echo "- Minimum required score: 70"
+          } >> "$GITHUB_STEP_SUMMARY"
